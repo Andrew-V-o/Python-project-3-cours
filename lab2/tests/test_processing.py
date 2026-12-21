@@ -1,5 +1,4 @@
 import pytest
-from lab.models import Student
 from lab.errors import DuplicateIdError, StudentNotFoundError, ValidationError
 from lab.processing import (
     add_student,
@@ -53,3 +52,17 @@ def test_get_top_n_students(sample_students):
     top_2 = get_top_n_students(sample_students, 2)
     assert len(top_2) == 2
     assert top_2[0].name == "Иванов Олег"
+
+
+@pytest.mark.parametrize("grade", [-1, 101])
+def test_add_student_rejects_invalid_grade(sample_students, grade):
+    with pytest.raises(ValidationError):
+        add_student(sample_students, 6, "Новый Студент", [grade])
+    assert len(sample_students) == 5
+
+
+def test_update_student_grades_rejects_invalid_grade(sample_students):
+    before = list(sample_students[0].grades)
+    with pytest.raises(ValidationError):
+        update_student_grades(sample_students, 1, [100, 101])
+    assert sample_students[0].grades == before

@@ -2,63 +2,413 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Мониторинг студентов</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Учёт студентов и оценок</title>
     <style>
-        body { font-family: sans-serif; padding: 20px; }
-        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        th { background-color: #2c3e50; color: white; }
-        tr:nth-child(even) { background-color: #f2f2f2; }
-        #status { color: gray; font-size: 12px; }
+        :root {
+            color-scheme: light;
+            --ink: #1f2937;
+            --muted: #5b6776;
+            --line: #dce3ea;
+            --accent: #1f4e79;
+            --danger: #b42318;
+            --success: #19713d;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: #f2f5f8;
+            color: var(--ink);
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        main {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 24px 22px 34px;
+        }
+
+        h1 {
+            margin: 0 0 4px;
+            font-size: 31px;
+            line-height: 1.2;
+        }
+
+        h2 {
+            margin: 0 0 12px;
+            font-size: 19px;
+            line-height: 1.3;
+        }
+
+        .statusline {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+            align-items: baseline;
+            min-height: 22px;
+            margin-bottom: 14px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        #notice { font-weight: 600; }
+        #notice.success { color: var(--success); }
+        #notice.error, #status.error { color: var(--danger); }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 17px 18px;
+            box-shadow: 0 2px 8px rgb(15 23 42 / 6%);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 14px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .field.wide { grid-column: 1 / -1; }
+
+        label {
+            color: #465364;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .hint {
+            margin-left: 4px;
+            color: #6b7785;
+            font-weight: 400;
+        }
+
+        input {
+            width: 100%;
+            padding: 8px 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: #fff;
+            color: var(--ink);
+            font: inherit;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgb(31 78 121 / 14%);
+        }
+
+        button {
+            border: 0;
+            border-radius: 6px;
+            padding: 9px 14px;
+            background: var(--accent);
+            color: #fff;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:hover { background: #163a5c; }
+        button.secondary { background: #e8eef5; color: var(--accent); }
+        button.secondary:hover { background: #d9e5f0; }
+        button.danger { background: #fde8e7; color: var(--danger); }
+        button.danger:hover { background: #fbcfcd; }
+        button.small { padding: 5px 9px; font-size: 13px; }
+
+        form button { margin-top: 10px; align-self: flex-start; }
+        form.card { display: flex; flex-direction: column; }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 15px;
+        }
+
+        th {
+            padding: 10px 12px;
+            background: #1f3a56;
+            color: #fff;
+            font-size: 14px;
+            text-align: left;
+        }
+
+        td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #e3e8ee;
+            vertical-align: middle;
+        }
+
+        tbody tr:nth-child(even) { background: #f7f9fb; }
+        tbody tr:hover { background: #eef4fa; }
+        td.average { font-weight: 700; white-space: nowrap; }
+        .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+        .empty { padding: 24px; color: #6b7280; text-align: center; }
+
+        @media (max-width: 760px) {
+            .layout { grid-template-columns: 1fr; }
+            .form-grid { grid-template-columns: 1fr; }
+            .field.wide { grid-column: auto; }
+        }
     </style>
 </head>
 <body>
-    <h1>Мониторинг студентов в реальном времени</h1>
-    <p id="status">Ожидание данных...</p>
-    
-    <table id="studentsTable">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>ФИО</th>
-                <th>Средний балл</th>
-                <th>Оценки</th>
-            </tr>
-        </thead>
-        <tbody>
-            <!-- Данные загрузятся сюда -->
-        </tbody>
-    </table>
+<main>
+    <header>
+        <h1>Учёт студентов и оценок</h1>
+        <div class="statusline">
+            <span id="status">Ожидание данных...</span>
+            <span id="notice" role="status" aria-live="polite"></span>
+        </div>
+    </header>
 
-    <script>
-        async function updateTable() {
-            try {
-                const response = await fetch('/api/students');
-                const students = await response.json();
-                
-                const tbody = document.querySelector('#studentsTable tbody');
-                tbody.innerHTML = ''; // Очищаем таблицу
-                
-                students.forEach(s => {
-                    const row = `<tr>
-                        <td>${s.id}</td>
-                        <td>${s.name}</td>
-                        <td><b>${s.average.toFixed(2)}</b></td>
-                        <td>${s.grades.join(', ')}</td>
-                    </tr>`;
-                    tbody.innerHTML += row;
-                });
-                
-                const now = new Date().toLocaleTimeString();
-                document.getElementById('status').innerText = `Последнее обновление: ${now}`;
-            } catch (error) {
-                document.getElementById('status').innerText = 'Ошибка подключения к серверу!';
+    <section class="layout" aria-label="Формы управления">
+        <form id="addForm" class="card">
+            <h2>Новый студент</h2>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="addId">ID</label>
+                    <input id="addId" name="id" type="number" step="1" required placeholder="6">
+                </div>
+                <div class="field">
+                    <label for="addName">ФИО</label>
+                    <input id="addName" name="name" type="text" maxlength="120" required placeholder="Сидорова Мария">
+                </div>
+                <div class="field wide">
+                    <label for="addGrades">Оценки <span class="hint">через запятую; «-» — пропуск</span></label>
+                    <input id="addGrades" name="grades" type="text" placeholder="95, -, 88">
+                </div>
+            </div>
+            <button type="submit">Добавить студента</button>
+        </form>
+
+        <form id="editForm" class="card">
+            <h2>Изменить оценки</h2>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="editId">ID студента</label>
+                    <input id="editId" name="id" type="number" step="1" required placeholder="4">
+                </div>
+                <div class="field wide">
+                    <label for="editGrades">Новый список оценок</label>
+                    <input id="editGrades" name="grades" type="text" placeholder="100, 90, 80">
+                </div>
+            </div>
+            <button type="submit" class="secondary">Обновить оценки</button>
+        </form>
+    </section>
+
+    <section class="card" aria-label="Список студентов">
+        <h2>Список студентов</h2>
+        <div class="table-wrap">
+            <table id="studentsTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>ФИО</th>
+                        <th>Средний балл</th>
+                        <th>Оценки</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="studentsBody"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script>
+    const API = "/api/students";
+    const statusEl = document.getElementById("status");
+    const noticeEl = document.getElementById("notice");
+    const studentsBody = document.getElementById("studentsBody");
+    const addForm = document.getElementById("addForm");
+    const editForm = document.getElementById("editForm");
+    const addGrades = document.getElementById("addGrades");
+    const editId = document.getElementById("editId");
+    const editGrades = document.getElementById("editGrades");
+
+    function setNotice(message, kind = "") {
+        noticeEl.textContent = message;
+        noticeEl.className = kind;
+    }
+
+    function parseGrades(raw) {
+        const text = raw.trim();
+        if (!text) return [];
+        return text.split(/[\s,]+/).filter(Boolean).map(token => {
+            const normalized = token.toLowerCase();
+            if (["-", "none", "null", "empty"].includes(normalized)) return null;
+            if (!/^\d+$/.test(token) || Number(token) > 100) {
+                throw new Error(`Некорректная оценка «${token}». Нужно целое число от 0 до 100 или дефис.`);
             }
+            return Number(token);
+        });
+    }
+
+    function detailText(detail) {
+        if (typeof detail === "string") return detail;
+        if (Array.isArray(detail)) return detail.map(item => item.msg || JSON.stringify(item)).join("; ");
+        return "сервер отклонил запрос";
+    }
+
+    async function apiRequest(url, options = {}) {
+        const response = await fetch(url, options);
+        let data = null;
+        const type = response.headers.get("content-type") || "";
+        if (type.includes("application/json")) data = await response.json();
+        if (!response.ok) {
+            throw new Error(detailText(data && data.detail) || `HTTP ${response.status}`);
+        }
+        return data;
+    }
+
+    function actionButton(caption, kind, handler) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `small ${kind}`;
+        button.textContent = caption;
+        button.addEventListener("click", handler);
+        return button;
+    }
+
+    function renderStudents(students) {
+        studentsBody.replaceChildren();
+        if (!students.length) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 5;
+            cell.className = "empty";
+            cell.textContent = "Студентов пока нет.";
+            row.append(cell);
+            studentsBody.append(row);
+            return;
         }
 
-        // Запускаем обновление сразу и каждые 2 секунды
-        updateTable();
-        setInterval(updateTable, 2000);
-    </script>
+        for (const student of students) {
+            const row = document.createElement("tr");
+            const cells = [];
+
+            const idCell = document.createElement("td");
+            idCell.textContent = student.id;
+            cells.push(idCell);
+
+            const nameCell = document.createElement("td");
+            nameCell.textContent = student.name;
+            cells.push(nameCell);
+
+            const averageCell = document.createElement("td");
+            averageCell.className = "average";
+            averageCell.textContent = Number(student.average).toFixed(2);
+            cells.push(averageCell);
+
+            const gradesCell = document.createElement("td");
+            gradesCell.textContent = student.grades.join(", ");
+            cells.push(gradesCell);
+
+            const actionsCell = document.createElement("td");
+            const actions = document.createElement("div");
+            actions.className = "actions";
+            actions.append(
+                actionButton("Изменить", "secondary", () => {
+                    editId.value = student.id;
+                    editGrades.value = student.grades.map(grade => grade === "-" ? "-" : grade).join(", ");
+                    editGrades.focus();
+                    editGrades.select();
+                }),
+                actionButton("Удалить", "danger", async () => {
+                    if (!window.confirm(`Удалить студента «${student.name}» (ID ${student.id})?`)) return;
+                    try {
+                        await apiRequest(`${API}/${student.id}`, {method: "DELETE"});
+                        setNotice(`Студент «${student.name}» удалён.`, "success");
+                        await updateTable();
+                    } catch (error) {
+                        setNotice(`Не удалось удалить: ${error.message}`, "error");
+                    }
+                })
+            );
+            actionsCell.append(actions);
+            cells.push(actionsCell);
+            row.append(...cells);
+            studentsBody.append(row);
+        }
+    }
+
+    async function updateTable() {
+        try {
+            const students = await apiRequest(API);
+            renderStudents(students);
+            statusEl.textContent = `Последнее обновление: ${new Date().toLocaleTimeString()}`;
+            statusEl.classList.remove("error");
+        } catch (error) {
+            statusEl.textContent = `Сервер недоступен: ${error.message}`;
+            statusEl.classList.add("error");
+        }
+    }
+
+    addForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        setNotice("");
+        try {
+            const name = addForm.elements.name.value.trim();
+            const payload = {
+                id: Number(addForm.elements.id.value),
+                name: name,
+                grades: parseGrades(addGrades.value)
+            };
+            await apiRequest(API, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(payload)
+            });
+            addForm.reset();
+            setNotice(`Студент «${name}» добавлен.`, "success");
+            await updateTable();
+        } catch (error) {
+            setNotice(`Не удалось добавить: ${error.message}`, "error");
+        }
+    });
+
+    editForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        setNotice("");
+        try {
+            const id = Number(editForm.elements.id.value);
+            await apiRequest(`${API}/${id}`, {
+                method: "PUT",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({grades: parseGrades(editGrades.value)})
+            });
+            setNotice(`Оценки студента с ID ${id} обновлены.`, "success");
+            await updateTable();
+        } catch (error) {
+            setNotice(`Не удалось обновить: ${error.message}`, "error");
+        }
+    });
+
+    updateTable();
+    setInterval(updateTable, 2000);
+</script>
 </body>
 </html>

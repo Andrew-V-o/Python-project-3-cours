@@ -1,5 +1,5 @@
 from typing import List, Optional, Dict, Any
-from lab.models import Student
+from lab.models import Student, validate_grades
 from lab.errors import StudentNotFoundError, DuplicateIdError, ValidationError
 
 
@@ -27,6 +27,7 @@ def update_student_grades(students: List[Student], student_id: int, new_grades: 
     """Обновляет оценки студента по ID (поддерживает пустые отметки None)."""
     for student in students:
         if student.id == student_id:
+            validate_grades(new_grades)
             student.grades = new_grades
             return student
     raise StudentNotFoundError(f"Студент с ID {student_id} не найден.")
